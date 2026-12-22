@@ -1,0 +1,41 @@
+
+name: Build Blinkist Scheme Test IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: BlinkistSchemeTest-source
+        run: xcodegen generate
+
+      - name: Build iOS app
+        working-directory: BlinkistSchemeTest-source
+        run: |
+          xcodebuild \
+            -project BlinkistSchemeTest.xcodeproj \
+            -scheme BlinkistSchemeTest \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ../build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/BlinkistSchemeTest.app Payload/
+          zip -r BlinkistSchemeTest.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlinkistSchemeTest-IPA
+          path: BlinkistSchemeTest.ipa
